@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub User Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="nav-inner">
+      <span class="nav-logo">GitHub User Explorer</span>
+      <div class="nav-links">
+        <a href="#" class="nav-link active" id="nav-explore" onclick="showSection('explore')">Explore</a>
+        <a href="#" class="nav-link" id="nav-compare" onclick="showSection('compare')">Compare</a>
+        <a href="#" class="nav-link" id="nav-recent" onclick="showSection('recent')">Recent</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="section-explore">
+
+    <section id="hero" class="hero">
+      <h1 class="hero-title">Explore Any GitHub Developer</h1>
+      <div class="search-box">
+        <span class="search-icon">&#128269;</span>
+        <input type="text" id="search-input" placeholder="e.g. torvalds or vercel" />
+        <button class="btn-primary" onclick="handleSearch()">Search</button>
+      </div>
+      <div class="suggested">
+        <span class="suggested-label">Suggested:</span>
+        <button class="chip" onclick="searchUser('torvalds')">torvalds</button>
+        <button class="chip" onclick="searchUser('gaearon')">gaearon</button>
+        <button class="chip" onclick="searchUser('tj')">tj</button>
+      </div>
+    </section>
+
+    <div id="state-not-found" class="state-card hidden">
+      <div class="state-icon">&#128270;</div>
+      <h2>User Not Found</h2>
+      <p>No GitHub user exists with that username. Please check the spelling and try again.</p>
+    </div>
+
+    <div id="state-rate-limit" class="state-card hidden">
+      <div class="state-icon">&#9203;</div>
+      <h2>Rate Limit Reached</h2>
+      <p id="rate-limit-msg">Too many requests. Please try again later.</p>
+    </div>
+
+    <div id="state-loading" class="hidden">
+      <div class="profile-grid skeleton-wrap">
+        <div class="profile-card skeleton-card">
+          <div class="skel skel-avatar"></div>
+          <div class="skel-lines">
+            <div class="skel skel-line w60"></div>
+            <div class="skel skel-line w40"></div>
+            <div class="skel skel-line w80"></div>
+          </div>
+        </div>
+        <div class="stats-col">
+          <div class="stat-card skel-card"><div class="skel skel-line w50"></div><div class="skel skel-line w30"></div></div>
+          <div class="stat-card skel-card"><div class="skel skel-line w50"></div><div class="skel skel-line w30"></div></div>
+          <div class="stat-card skel-card"><div class="skel skel-line w50"></div><div class="skel skel-line w30"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="profile-result" class="hidden">
+
+      <div class="profile-grid">
+        <div class="profile-card">
+          <img id="avatar" src="" alt="avatar" class="avatar" />
+          <div class="profile-info">
+            <div class="profile-top">
+              <div>
+                <h2 id="profile-name" class="profile-name"></h2>
+                <a id="profile-login" href="#" class="profile-login" target="_blank"></a>
+              </div>
+              <a id="profile-gh-link" href="#" target="_blank" class="btn-primary follow-btn">View on GitHub</a>
+            </div>
+            <p id="profile-bio" class="profile-bio"></p>
+            <div class="profile-meta">
+              <span id="profile-location" class="meta-item hidden">&#128205; <span></span></span>
+              <span id="profile-blog" class="meta-item hidden">&#128279; <a href="#" target="_blank"></a></span>
+              <span id="profile-company" class="meta-item hidden">&#127970; <span></span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-col">
+          <div class="stat-card">
+            <span class="stat-label">Followers</span>
+            <span id="stat-followers" class="stat-value"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Public Repos</span>
+            <span id="stat-repos" class="stat-value"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Following</span>
+            <span id="stat-following" class="stat-value"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="highlights-row">
+        <div class="highlight-card blue-accent">
+          <span class="hl-label">MOST STARRED</span>
+          <span class="hl-icon">&#9733;</span>
+          <p id="hl-top-repo" class="hl-value"></p>
+          <p id="hl-top-repo-desc" class="hl-desc"></p>
+        </div>
+        <div class="highlight-card green-accent">
+          <span class="hl-label">TOTAL STARS</span>
+          <span class="hl-icon green">&#127942;</span>
+          <p id="hl-total-stars" class="hl-value"></p>
+          <p class="hl-desc">Accumulated across all public repositories.</p>
+        </div>
+        <div class="highlight-card orange-accent">
+          <span class="hl-label">PRIMARY LANGUAGE</span>
+          <span class="hl-icon orange">&lt;/&gt;</span>
+          <p id="hl-lang" class="hl-value"></p>
+          <p id="hl-lang-desc" class="hl-desc"></p>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+
+        <div class="lang-card">
+          <h3 class="section-title">Technology Breakdown</h3>
+          <div class="donut-wrap">
+            <svg id="donut-svg" viewBox="0 0 120 120" width="140" height="140">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="#eaedff" stroke-width="18"/>
+            </svg>
+            <div class="donut-center">
+              <span id="donut-count" class="donut-num"></span>
+              <span class="donut-sub">Languages</span>
+            </div>
+          </div>
+          <ul id="lang-list" class="lang-list"></ul>
+        </div>
+
+        <div class="repos-section">
+          <div class="repos-header">
+            <h3 class="section-title">Popular Repositories</h3>
+            <div class="sort-group">
+              <label class="sort-label">Sort:</label>
+              <select id="sort-select" class="sort-select" onchange="sortRepos()">
+                <option value="stars">Stars</option>
+                <option value="updated">Recently Updated</option>
+                <option value="name">Name</option>
+              </select>
+            </div>
+          </div>
+          <div id="repo-list" class="repo-list"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+  <div id="section-compare" class="hidden">
+    <div class="compare-wrap">
+      <h2 class="section-title big">Compare Two Developers</h2>
+      <div class="compare-inputs">
+        <input type="text" id="compare-input-1" class="compare-input" placeholder="First username" />
+        <span class="vs-badge">VS</span>
+        <input type="text" id="compare-input-2" class="compare-input" placeholder="Second username" />
+        <button class="btn-primary" onclick="handleCompare()">Compare</button>
+      </div>
+      <div id="compare-result" class="compare-result hidden">
+        <div id="compare-left" class="compare-col"></div>
+        <div id="compare-right" class="compare-col"></div>
+      </div>
+    </div>
+  </div>
+  <div id="section-recent" class="hidden">
+    <div class="recent-wrap">
+      <h2 class="section-title big">Recently Searched</h2>
+      <p class="recent-sub">Click any username to load their profile.</p>
+      <ul id="recent-list" class="recent-list"></ul>
+      <p id="recent-empty" class="recent-empty hidden">No recent searches yet. Search for a GitHub user to get started.</p>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
